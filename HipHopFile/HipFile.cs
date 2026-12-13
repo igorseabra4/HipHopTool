@@ -282,6 +282,13 @@ public class HipFile
 
         Section_ADBG newADBG = new Section_ADBG(align, assetName, assetFileName, checksum);
         Section_AHDR newAHDR = new Section_AHDR(assetID, assetType, flags, newADBG, game, platform);
+        if (newAHDR.assetType == AssetType.Custom)
+        {
+            if (j.Length < 8)
+                throw new InvalidDataException("Custom asset type code is missing from the INI file.");
+            newAHDR.customAssetTypeCode = new string(Array.ConvertAll(Convert.FromHexString(j[7]), b => (char)b));
+            newAHDR.GetAssetTypeCode();
+        }
 
         DICT.ATOC.AHDRList.Add(newAHDR);
     }
@@ -534,6 +541,8 @@ public class HipFile
             foreach (Section_AHDR AHDR in ahdrList)
             {
                 string assetToString = AHDR.assetID.ToString("X8") + ";" + AHDR.assetType.ToString() + ";" + ((int)AHDR.flags).ToString() + ";" + AHDR.ADBG.alignment.ToString() + ";" + AHDR.ADBG.assetName.Replace(';', '_') + ";" + AHDR.ADBG.assetFileName + ";" + AHDR.ADBG.checksum.ToString("X8");
+                if (AHDR.assetType == AssetType.Custom)
+                    assetToString += ";" + Convert.ToHexString(AHDR.GetAssetTypeCode().Select(c => (byte)c).ToArray());
                 INIWriter.WriteLine("Asset=" + assetToString);
             }
 

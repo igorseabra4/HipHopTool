@@ -234,5 +234,8 @@
         WaterHose,
 
         Unknown_EBC04E7B,
+
+        Custom,
+        CustomDyna,
     }
 }

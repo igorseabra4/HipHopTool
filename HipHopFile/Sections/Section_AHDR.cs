@@ -4,6 +4,7 @@ public class Section_AHDR : HipSection
 {
     public uint assetID;
     public AssetType assetType;
+    public string customAssetTypeCode;
     public int fileOffset;
     public int fileSize;
     public int plusValue;
@@ -52,7 +53,7 @@ public class Section_AHDR : HipSection
     public Section_AHDR(BigEndianBinaryReader reader, Platform platform) : base(reader, Section.AHDR)
     {
         assetID = reader.ReadUInt32();
-        var tempAssetType = new string(reader.ReadChars(4));
+        var tempAssetType = new string(Array.ConvertAll(reader.ReadBytes(4), b => (char)b));
         fileOffset = reader.ReadInt32();
         fileSize = reader.ReadInt32();
         plusValue = reader.ReadInt32();
@@ -66,12 +67,22 @@ public class Section_AHDR : HipSection
         reader.BaseStream.Position = savePosition;
 
         assetType = AssetTypeFromString(tempAssetType, platform);
+        if (assetType == AssetType.Custom)
+            customAssetTypeCode = tempAssetType;
+    }
+
+    public string GetAssetTypeCode()
+    {
+        string code = assetType == AssetType.Custom ? customAssetTypeCode : assetType.GetCode();
+        if (string.IsNullOrEmpty(code) || code.Length > 4 || code.Any(c => c > byte.MaxValue))
+            throw new InvalidDataException("Asset type code must contain between 1 and 4 single-byte characters.");
+        return code.PadRight(4);
     }
 
     public override void Serialize(Game game, Platform platform, BigEndianBinaryWriter writer)
     {
         writer.Write(assetID);
-        foreach (char i in assetType.GetCode().PadRight(4))
+        foreach (char i in GetAssetTypeCode())
             writer.Write((byte)i);
         writer.Write(fileOffset);
         writer.Write(fileSize);
@@ -191,7 +202,7 @@ public class Section_AHDR : HipSection
             case "ZLIN": return AssetType.ZipLine;
         }
 
-        throw new Exception("Unknown asset type: " + type);
+        return AssetType.Custom;
     }
 
     public int GetCompareValue(Game game)
